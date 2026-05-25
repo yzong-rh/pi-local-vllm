@@ -1,0 +1,19 @@
+{
+  "name": "pi-local-vllm",
+  "version": "0.1.0",
+  "description": "Minimal Pi extension for local vLLM models",
+  "author": "Yifan Zong",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yzong-rh/pi-local-vllm"
+  },
+  "type": "module",
+  "keywords": ["pi-package"],
+  "pi": {
+    "extensions": ["./index.ts"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  }
+}
