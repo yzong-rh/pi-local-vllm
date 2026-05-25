@@ -14,18 +14,7 @@ interface VLLMModel {
   max_model_len?: number;
 }
 
-const PI_API_BY_VLLM_TYPE: Record<string, "openai-completions" | "openai-responses"> = {
-  chat_completions: "openai-completions",
-  responses: "openai-responses",
-};
-
 export default async function (pi: ExtensionAPI) {
-  pi.registerFlag("vllm-api", {
-    description: "vLLM API type: chat_completions (default) or responses",
-    type: "string",
-    default: "chat_completions",
-  });
-
   const baseUrl = (process.env.VLLM_BASE_URL ?? "http://localhost:8000").replace(/\/+$/, "");
 
   let payload: { data: VLLMModel[] };
@@ -43,37 +32,37 @@ export default async function (pi: ExtensionAPI) {
     return;
   }
 
-  const apiFlag = pi.getFlag("vllm-api") as string;
-  const api = PI_API_BY_VLLM_TYPE[apiFlag];
-  if (api === undefined) {
-    throw new Error(
-      `[pi-local-vllm] Invalid --vllm-api value "${apiFlag}". Allowed: ${Object.keys(PI_API_BY_VLLM_TYPE).join(", ")}`,
-    );
-  }
+  const models = payload.data.map((m) => {
+    if (m.max_model_len == null) {
+      console.warn(`[pi-local-vllm] Model "${m.id}" did not report max_model_len. Using default value of 16384`);
+      m.max_model_len = 16384;
+    }
+    return {
+      id: m.id,
+      name: m.id,
+      reasoning: false,
+      input: ["text"] as ("text" | "image")[],
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+      contextWindow: m.max_model_len,
+      maxTokens: m.max_model_len,
+      compat: {
+        supportsDeveloperRole: false,
+        supportsReasoningEffort: false,
+      },
+    };
+  });
 
-  pi.registerProvider("local-vllm", {
-    name: "Local vLLM",
-    baseUrl: `${baseUrl}/v1`,
-    apiKey: "none",
-    api,
-    models: payload.data.map((m) => {
-      if (m.max_model_len == null) {
-        console.warn(`[pi-local-vllm] Model "${m.id}" did not report max_model_len. Using default value of 16384`);
-        m.max_model_len = 16384;
-      }
-      return {
-        id: m.id,
-        name: m.id,
-        reasoning: false,
-        input: ["text"],
-        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-        contextWindow: m.max_model_len,
-        maxTokens: m.max_model_len,
-        compat: {
-          supportsDeveloperRole: false,
-          supportsReasoningEffort: false,
-        },
-      };
-    }),
+  const shared = { baseUrl: `${baseUrl}/v1`, apiKey: "none", models };
+
+  pi.registerProvider("local-vllm-cc", {
+    name: "Local vLLM (Chat Completions)",
+    api: "openai-completions",
+    ...shared,
+  });
+
+  pi.registerProvider("local-vllm-resp", {
+    name: "Local vLLM (Responses)",
+    api: "openai-responses",
+    ...shared,
   });
 }
