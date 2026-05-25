@@ -1,4 +1,4 @@
-# pi-local-vllm
+# Pi Local vLLM
 
 Pi extension that registers a local [vLLM](https://docs.vllm.ai/) server as a model provider.
 
